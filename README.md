@@ -9,8 +9,8 @@
 **Real-time Kitchen Order Monitor for Restaurants & Food Events**
 
 [![License: PolyForm Shield 1.0.0](https://img.shields.io/badge/License-PolyForm_Shield_1.0.0-blue.svg)](https://polyformproject.org/licenses/shield/1.0.0)
-[![Next.js](https://img.shields.io/badge/Next.js-16.3-black)](https://nextjs.org/)
-[![React](https://img.shields.io/badge/React-19.2-blue)](https://reactjs.org/)
+[![Next.js](https://img.shields.io/badge/Next.js-16.5-black)](https://nextjs.org/)
+[![React](https://img.shields.io/badge/React-19.3-blue)](https://reactjs.org/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.0-blue)](https://www.typescriptlang.org/)
 
 [Features](#-features) • [Installation](#-installation) • [Docker](#-docker-deployment) • [Tech Stack](#-tech-stack) • [Contributing](#-contributing)
@@ -40,13 +40,15 @@ Part of the **MySagra** ecosystem, MyComanda receives orders from the MySagra ba
 - **Desktop & Tablet Modes** - Hover actions with a mouse, large tap targets on touch screens; detected automatically, changeable in the settings
 - **Mobile Header** - On small screens the header actions move into the user menu
 - **Installable PWA** - Install MyComanda as an app on tablets and kiosks, with an offline page
-- **Fullscreen Mode** - One click to use the whole screen in the kitchen
+- **Fullscreen Mode** - One click to enter or exit fullscreen in the kitchen
 
 ### 🎨 User Experience
+- **Header Clock** - Live clock in the header, shown in the sagra's timezone from the backend settings
 - **Adjustable Card Size** - Slider in the settings to make the order cards larger
 - **Dark/Light Mode** - Theme switching with next-themes
 - **Built-in Guide** - Step-by-step tutorial after the first login, available again from the settings
-- **Multi-language** - Italian and English interface with i18next
+- **Multi-language** - Italian and English interface with i18next, switchable from the login page and the user menu
+- **Consistent Look** - Login page and monitor header match MyCassa (same Radix UI components and system font stack)
 - **Toast Notifications** - User-friendly feedback with Sonner
 
 ### 🛠️ Technical Features
@@ -143,6 +145,7 @@ Environment variables are read at runtime: change `.env` and restart the contain
 ### UI Components & Styling
 - **[shadcn/ui](https://ui.shadcn.com/)** - Re-usable component library
 - **[Base UI](https://base-ui.com/)** - Unstyled, accessible components
+- **[Radix UI](https://www.radix-ui.com/)** - Primitives for the components shared with MyCassa (login page, header)
 - **[Tailwind CSS 4](https://tailwindcss.com/)** - Utility-first CSS framework
 - **[Lucide React](https://lucide.dev/)** - Icon library
 
@@ -170,10 +173,12 @@ mycomanda/
 │   ├── login/            # Login form
 │   ├── settings/         # Settings cards and header
 │   ├── providers/        # Context providers
+│   ├── radix-ui/         # Radix UI components shared with MyCassa
 │   └── ui/               # shadcn/ui components
 ├── actions/              # Server Actions (login, logout)
 ├── hooks/                # Custom React hooks
-├── lib/                  # Auth helpers, i18n, env, utilities
+├── lib/                  # Auth helpers, i18n, settings, utilities
+├── proxy.ts              # Route protection (redirects to /login when signed out)
 ├── public/               # Static assets, PWA icons, service worker
 ├── .github/workflows/    # CI and Docker image publishing
 ├── Dockerfile            # Docker configuration
