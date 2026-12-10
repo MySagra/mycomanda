@@ -1,19 +1,20 @@
 import { cn } from "@/lib/utils"
-import { Button } from "@/components/ui/button"
-import { ButtonGroup } from "@/components/ui/button-group"
-import { Card, CardContent } from "@/components/ui/card"
-import { Field, FieldGroup, FieldLabel } from "@/components/ui/field"
-import { Input } from "@/components/ui/input"
+import { Button } from "@/components/radix-ui/button"
+import { ButtonGroup } from "@/components/radix-ui/button-group"
+import { Card, CardContent } from "@/components/radix-ui/card"
+import { Field, FieldGroup, FieldLabel, } from "@/components/radix-ui/field"
+import { Input } from "@/components/radix-ui/input"
 import { FormField, FormItem, FormControl } from "@/components/ui/form"
 import { useState } from "react"
 import { zodResolver } from "@hookform/resolvers/zod"
-import { useForm, FormProvider } from "react-hook-form"
-import { toast } from "sonner"
-import { markGuidePending } from "@/components/commands/guide/GuideContext"
-import { login as loginAction } from "@/actions/auth"
-import { Eye, EyeOff } from "lucide-react"
+import { useForm, FormProvider, type FieldErrors } from "react-hook-form"
+import { toast } from "sonner";
+import { login as loginAction } from "@/actions/auth";
+import { Eye, EyeOff } from "lucide-react";
 import z from "zod"
-import { useTranslation } from "react-i18next"
+import { useTranslation } from "react-i18next";
+import { markGuidePending } from "@/components/commands/guide/GuideContext";
+import Image from "next/image";
 
 export function LoginForm() {
     const [isLoading, setIsLoading] = useState(false);
@@ -40,7 +41,8 @@ export function LoginForm() {
             if (result.success) {
                 markGuidePending();
                 await new Promise(resolve => setTimeout(resolve, 100));
-                window.location.href = '/commands';
+                // Full page load: the root layout renders again with the session and loads the sagra settings.
+                window.location.assign(new URL('/commands', window.location.origin));
             } else {
                 // The server action returns a translation key.
                 toast.error(t(result.error ?? 'loginForm.invalidCredentials'));
@@ -55,9 +57,12 @@ export function LoginForm() {
         }
     }
 
-    function onError(errors: any) {
-        const usernameError = (errors.username as any)?.message;
-        const passwordError = (errors.password as any)?.message;
+
+    // Handle validation errors from react-hook-form (zod)
+    function onError(errors: FieldErrors<z.input<typeof formSchema>>) {
+        // If both username and password are missing, show a combined message
+        const usernameError = errors.username?.message;
+        const passwordError = errors.password?.message;
 
         if (usernameError && passwordError) {
             toast.error(t('loginForm.bothRequired'));
@@ -65,7 +70,7 @@ export function LoginForm() {
         }
 
         const first = Object.values(errors)[0];
-        const message = (first as any)?.message || t('loginForm.validationError');
+        const message = first?.message || t('loginForm.validationError');
         toast.error(message);
     }
 
@@ -76,9 +81,12 @@ export function LoginForm() {
                     <CardContent className="grid p-0 md:grid-cols-2">
                         <form className="p-6 md:p-8 place-content-center" onSubmit={form.handleSubmit(onSubmit, onError)}>
                             <FieldGroup>
-                                <img
+                                <Image
                                     src="/logo.svg"
                                     alt="Logo"
+                                    width={256}
+                                    height={237}
+                                    priority
                                     className="mx-auto h-36 w-auto select-none"
                                 />
                                 <div className="flex flex-col items-center gap-2 text-center">
@@ -134,8 +142,11 @@ export function LoginForm() {
                             </FieldGroup>
                         </form>
                         <div className="hidden md:flex bg-white items-center justify-center h-150 w-full">
-                            <img
+                            <Image
                                 src="/placeholder.jpg"
+                                width={1408}
+                                height={3040}
+                                priority
                                 alt="Logo"
                                 className="object-contain select-none"
                             />

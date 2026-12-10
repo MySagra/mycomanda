@@ -10,7 +10,7 @@ import { OrderCard } from "./OrderCard"
 import { OrderActionsOverlay } from "./OrderActionsOverlay"
 import { CountdownBorder } from "./CountdownBorder"
 import { EXIT_ANIMATION_MS } from "./useOrderReorder"
-import { useItemProgress } from "./useMonitorState"
+import { useItemProgress, useLocallyCompletedOrders } from "./useMonitorState"
 import type { SSEOrder } from "./types"
 import { useTranslation } from "react-i18next"
 
@@ -67,16 +67,20 @@ export function DraggableOrder({
     const progress = useItemProgress()
     const items = order.orderItems.filter((it) => it.food?.printerId != null && printerIds.includes(it.food.printerId))
     const allReady = items.length > 0 && items.every((it) => (progress[it.id]?.completed ?? 0) >= it.quantity)
+    // An order completed on this device only already sits in the completed
+    // row: completing it again would only move it within that row.
+    const completedLocally = !!useLocallyCompletedOrders()[order.id]
+    const countingDown = allReady && !completedLocally
 
     const autoComplete = useEffectEvent(() => {
         if (!completing && !leaving) complete()
     })
 
     useEffect(() => {
-        if (!allReady) return
+        if (!countingDown) return
         const timer = setTimeout(autoComplete, AUTO_COMPLETE_MS)
         return () => clearTimeout(timer)
-    }, [allReady])
+    }, [countingDown])
 
     async function complete() {
         setCompleting(true)
@@ -94,7 +98,7 @@ export function DraggableOrder({
                 onPointerDown={onReorderPointerDown}
                 // Long press would otherwise open the system context menu.
                 onContextMenu={isTablet ? (e) => e.preventDefault() : undefined}
-                onClick={isTablet && !reordering ? () => setActionsOpen(true) : undefined}
+                onClick={isTablet && !reordering && !completedLocally ? () => setActionsOpen(true) : undefined}
                 style={
                     leaving
                         ? { animationDuration: `${EXIT_ANIMATION_MS}ms` }
@@ -118,8 +122,9 @@ export function DraggableOrder({
                         <GripVertical className="h-3.5 w-3.5 text-muted-foreground" />
                     </div>
                 )}
-                {/* Round actions straddling the card's top edge, above the card. */}
-                {!isTablet && (
+                {/* Round actions straddling the card's top edge, above the card. An order
+                    completed on this device only has none: it can no longer be pinned or completed. */}
+                {!isTablet && !completedLocally && (
                     <div className="absolute top-0 right-3 z-20 flex -translate-y-1/2 gap-2">
                         <Button
                             variant={pinned ? "default" : "outline"}
@@ -162,7 +167,7 @@ export function DraggableOrder({
                     roomForActions={!isTablet}
                 />
                 {/* Mounted when the order becomes ready, so the countdown restarts with the timer. */}
-                {allReady && (
+                {countingDown && (
                     <CountdownBorder
                         // The card's rounded-xl: --radius (0.65rem) + 4px.
                         radius={14.4}
@@ -173,7 +178,7 @@ export function DraggableOrder({
             </div>
             {/* Outside the card: React events bubble through portals, so a tap
                 inside the overlay would otherwise reach the card and reopen it. */}
-            {isTablet && (
+            {isTablet && !completedLocally && (
                 <OrderActionsOverlay
                     order={order}
                     open={actionsOpen}

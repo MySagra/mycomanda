@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react"
 import { fetchOrder, fetchServiceDayOrders } from "./serviceDayOrders"
 import { clearOrderState } from "./useMonitorState"
 import { EXIT_ANIMATION_MS } from "./useOrderReorder"
+import { handleSettingsUpdateEvent, refreshSagraSettings } from "@/lib/settings/store"
 import type { SSEOrder } from "./types"
 
 type ConnectionState = "loading" | "connecting" | "open" | "error"
@@ -17,6 +18,8 @@ const MAX_ORDERS = 100
 
 // Statuses that take an order off the monitor.
 const CLOSED_STATUSES = new Set<SSEOrder["status"]>(["COMPLETED", "PICKED_UP", "CANCELLED"])
+// Statuses that keep an order in the kitchen, so it is shown on the monitor.
+const OPEN_STATUSES = new Set<SSEOrder["status"]>(["CONFIRMED", "PARTIAL"])
 
 // The proxy sends a keepalive event every 15s. Cloudflare Tunnel can drop the
 // connection without the browser ever firing `error`, so if nothing at all
@@ -42,6 +45,7 @@ export function useOrderStream({ channel, printerIds }: Options) {
         let staleTimer: ReturnType<typeof setTimeout> | undefined
         let reconnectTimer: ReturnType<typeof setTimeout> | undefined
         let lastEventId: string | null = null
+        let openedOnce = false
 
         function addOrder(order: SSEOrder) {
             if (!isForSelected(order)) return
@@ -100,6 +104,9 @@ export function useOrderStream({ channel, printerIds }: Options) {
 
             es.onopen = () => {
                 console.info("[SSE] open")
+                // A reconnect may have missed a settings-update while the stream was down.
+                if (openedOnce) refreshSagraSettings()
+                openedOnce = true
                 setState("open")
                 setLastError(null)
                 markAlive()
@@ -112,6 +119,14 @@ export function useOrderStream({ channel, printerIds }: Options) {
 
             // Heartbeat from the proxy: no payload, it only proves the tunnel is up.
             es.addEventListener("keepalive", markAlive)
+
+            // Payload: the whole settings document, as returned by GET /v1/settings.
+            es.addEventListener("settings-update", (ev) => {
+                const msg = ev as MessageEvent
+                if (msg.lastEventId) lastEventId = msg.lastEventId
+                markAlive()
+                handleSettingsUpdateEvent(msg)
+            })
 
             es.addEventListener("confirmed-order", (ev) => {
                 const msg = ev as MessageEvent
@@ -140,8 +155,8 @@ export function useOrderStream({ channel, printerIds }: Options) {
 
             // Payload: { id, ticketNumber, displayCode, status }. A completed order
             // leaves the monitor; one sent back to CONFIRMED (from the completed
-            // orders page, on any device) returns, fetched in full since the
-            // event carries no items.
+            // orders page, on any device) or to PARTIAL (a station reopened it)
+            // returns, fetched in full since the event carries no items.
             es.addEventListener("order-status-update", async (ev) => {
                 const msg = ev as MessageEvent
                 if (msg.lastEventId) lastEventId = msg.lastEventId
@@ -150,7 +165,7 @@ export function useOrderStream({ channel, printerIds }: Options) {
                     const data = JSON.parse(msg.data) as { id: string; status: SSEOrder["status"] }
                     if (CLOSED_STATUSES.has(data.status)) {
                         dropOrder(data.id)
-                    } else if (data.status === "CONFIRMED") {
+                    } else if (OPEN_STATUSES.has(data.status)) {
                         const order = await fetchOrder(data.id)
                         if (!cancelled) addOrder(order)
                     }

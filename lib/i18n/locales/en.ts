@@ -40,7 +40,9 @@ export const en = {
       settings: "Settings",
       toggleTheme: "Toggle theme",
       fullscreen: "Fullscreen",
-      backToOrders: "Back to orders"
+      exitFullscreen: "Exit fullscreen",
+      backToOrders: "Back to orders",
+      clockTooltip: "Current time ({{timezone}})"
     },
     common: {
       error: "Error",

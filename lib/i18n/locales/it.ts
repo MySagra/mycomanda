@@ -40,7 +40,9 @@ export const it = {
       settings: "Impostazioni",
       toggleTheme: "Cambia tema",
       fullscreen: "Schermo intero",
-      backToOrders: "Torna alle comande"
+      exitFullscreen: "Esci da schermo intero",
+      backToOrders: "Torna alle comande",
+      clockTooltip: "Ora attuale ({{timezone}})"
     },
     common: {
       error: "Errore",
